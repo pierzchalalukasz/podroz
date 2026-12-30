@@ -89,10 +89,19 @@ const SCENA = `<svg class="scena" viewBox="0 0 480 400" preserveAspectRatio="xMi
 <path d="M40 130Q120 60 205 72" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="3 9" stroke-linecap="round"/>
 <g class="samolot"><path d="m208 74 48-9q12-1 11 5t-12 7l-15 3-18 25-8 1 9-23-13 2-6 8-6 1 3-12-7-9 6-1z" fill="#fff"/></g></svg>`;
 
-function imie() { // za każdym razem następna ksywka
-  const i = pamiec("ksywka") || 0;
-  pamiec("ksywka", i + 1);
-  return DANE.imiona[i % DANE.imiona.length];
+function imie() { // losowa ksywka: każda raz na rundę i nigdy dwa razy pod rząd
+  let { pula = [], ostatnia } = pamiec("ksywki") || {};
+  if (!pula.length) {
+    pula = [...DANE.imiona];
+    for (let i = pula.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pula[i], pula[j]] = [pula[j], pula[i]];
+    }
+    if (pula.length > 1 && pula.at(-1) === ostatnia) pula.unshift(pula.pop());
+  }
+  ostatnia = pula.pop();
+  pamiec("ksywki", { pula, ostatnia });
+  return ostatnia;
 }
 const otwarta = c => PODGLAD || Date.now() >= new Date(c.otwarcie).getTime();
 const punktyCzesci = () => pamiec("wyniki") || {};
