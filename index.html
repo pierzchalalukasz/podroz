@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Urodzinowa podróż</title>
+<meta name="claude:search" content="Urodzinowy quiz w trzech częściach, które otwierają się o ustalonych godzinach. Dobre odpowiedzi odblokowują prezenty i kupony na wspólne wyjazdy, a na końcu jest pokaz zdjęć i życzenia. Ilustrowana strona na telefon z górami, morzem i samolotem.">
+<style>
+:root{--morze:#0b4f5c;--glebia:#07343e;--piana:#eaf5f1;--slonce:#ffc145;--koral:#f0624d;--tusz:#0a2d35}
+*{box-sizing:border-box;margin:0}
+body{background:var(--glebia);color:var(--tusz);font:18px/1.45 ui-rounded,"Avenir Next","Segoe UI",system-ui,sans-serif}
+#app{max-width:480px;min-height:100dvh;margin:auto;background:var(--piana);position:relative;overflow:hidden;display:flex;flex-direction:column}
+h1{font-size:38px;line-height:1.08;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:27px;line-height:1.2;text-wrap:balance}
+.tresc{padding:28px 24px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:18px;flex:1}
+button{font:inherit;color:inherit;border:0;border-radius:16px;padding:16px 18px;cursor:pointer;min-height:56px}
+button:focus-visible{outline:3px solid var(--koral);outline-offset:3px}
+.glowny{background:var(--slonce);font-weight:700;width:100%;margin-top:auto}
+.odp{background:#fff;text-align:left;border:2px solid #bfdad4;width:100%}
+.odp.dobra{background:#c9efd4;border-color:#25854b}
+.odp.zla{background:#fde0da;border-color:var(--koral);text-decoration:line-through}
+.scena{display:block;width:100%;height:34dvh;object-fit:cover}
+.trasa{display:flex;gap:6px}
+.trasa i{flex:1;height:8px;border-radius:4px;background:#c4ddd7}
+.trasa i.ok{background:#25854b}.trasa i.nie{background:var(--koral)}.trasa i.tu{background:var(--slonce)}
+.info{min-height:54px}
+.nagroda{background:var(--morze);color:#fff;border-radius:16px;padding:14px 16px;display:flex;gap:14px;align-items:center;animation:wpad .45s ease-out}
+.nagroda span,.kupon span{font-size:34px}
+.nagroda small,.kupon small{display:block;font-size:15px}
+.kupon{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:#fff;border:2px dashed #7fb1a9}
+.kupon em{margin-left:auto;font-style:normal;font-size:14px;font-weight:700;color:var(--morze);white-space:nowrap}
+.kupon.uzyty{background:#d9e8e4}.kupon.uzyty b{text-decoration:line-through}
+.czesc{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:#d3e4df}
+.czesc span{font-size:24px;font-weight:700;width:34px;text-align:center}.czesc small{display:block;font-size:15px;font-variant-numeric:tabular-nums}
+.czesc.wolna{background:var(--slonce)}.czesc.gotowa{background:#c9efd4}.czesc:disabled{cursor:default;color:inherit}
+.kupony{display:flex;flex-direction:column;gap:10px}
+.rolka{position:absolute;inset:0;background:var(--glebia);color:#fff}
+.klatka{position:absolute;inset:0;opacity:0;transition:opacity 1s}
+.klatka.jest{opacity:1}
+.klatka img,.klatka .pusta{width:100%;height:100%;object-fit:cover;display:grid;place-items:center;font-size:20px}
+.klatka.jest img{animation:zoom 6s ease-out both}
+.klatka p{position:absolute;inset:auto 0 0;padding:90px 24px 110px;font-size:27px;font-weight:700;line-height:1.2;background:linear-gradient(transparent,rgba(4,30,36,.85))}
+.pomin{position:absolute;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));background:rgba(4,30,36,.7);color:#fff;z-index:2}
+.zyczenia{font-size:21px;white-space:pre-line}
+@keyframes wpad{from{transform:translateY(18px);opacity:0}}
+@keyframes zoom{from{transform:scale(1)}to{transform:scale(1.1)}}
+@keyframes lot{from{transform:translate(-70px,45px)}to{transform:none}}
+.samolot{animation:lot 1.8s ease-out}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="dane.js"></script>
+<script>
+const app = document.getElementById("app");
+const PODGLAD = new URLSearchParams(location.search).has("podglad");
+let czesc, nr = 0, punkty = 0, wyniki = [], zegar, audio;
+
+function el(tag, klasa, tekst, ...dzieci) {
+  const e = document.createElement(tag);
+  if (klasa) e.className = klasa;
+  if (tekst) e.textContent = tekst;
+  e.append(...dzieci);
+  return e;
+}
+function przycisk(tekst, akcja, klasa = "glowny") {
+  const b = el("button", klasa, tekst);
+  b.onclick = akcja;
+  return b;
+}
+function pokaz(...elementy) { app.replaceChildren(...elementy); scrollTo(0, 0); }
+const zapas = {};
+function pamiec(klucz, wartosc) {
+  klucz = (PODGLAD ? "podglad-" : "urodziny-") + klucz;
+  if (wartosc !== undefined) zapas[klucz] = wartosc;
+  try {
+    if (wartosc === undefined) return JSON.parse(localStorage.getItem(klucz)) ?? zapas[klucz];
+    localStorage.setItem(klucz, JSON.stringify(wartosc));
+  } catch { return zapas[klucz]; }
+}
+const SCENA = `<svg class="scena" viewBox="0 0 480 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<rect width="480" height="400" fill="#ffc145"/><circle cx="345" cy="150" r="62" fill="#fff1c9"/>
+<path d="M0 285 95 175l55 52 88-132 92 120 48-42 102 112v115H0z" fill="#f0624d"/>
+<path d="M0 310 80 240l80 45 90-72 95 66 60-34 75 55v90H0z" fill="#16705f"/>
+<path d="M0 318q40-16 80 0t80 0 80 0 80 0 80 0 80 0v82H0z" fill="#0b4f5c"/>
+<path d="M0 352q40-14 80 0t80 0 80 0 80 0 80 0 80 0v48H0z" fill="#07343e"/>
+<path d="M40 130Q120 60 205 72" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="3 9" stroke-linecap="round"/>
+<g class="samolot"><path d="m208 74 48-9q12-1 11 5t-12 7l-15 3-18 25-8 1 9-23-13 2-6 8-6 1 3-12-7-9 6-1z" fill="#fff"/></g></svg>`;
+
+const otwarta = c => PODGLAD || Date.now() >= new Date(c.otwarcie).getTime();
+const punktyCzesci = () => pamiec("wyniki") || {};
+function ileZostalo(c) {
+  const s = Math.max(0, Math.ceil((new Date(c.otwarcie) - Date.now()) / 1000));
+  const d = x => String(x).padStart(2, "0");
+  return `Otworzy się za ${d(Math.floor(s / 3600))}:${d(Math.floor(s / 60) % 60)}:${d(s % 60)}`;
+}
+function start() {
+  clearInterval(zegar);
+  const zdobyteCzesci = punktyCzesci();
+  const lista = el("div", "kupony");
+  const zamkniete = [];
+  DANE.czesci.forEach((c, i) => {
+    const gotowa = c.id in zdobyteCzesci, wolna = otwarta(c);
+    const stan = el("small", "", gotowa ? "Ukończona, zobacz nagrody" : wolna ? c.opis : ileZostalo(c));
+    const b = el("button", "czesc" + (gotowa ? " gotowa" : wolna ? " wolna" : ""), "",
+      el("span", "", gotowa ? "✓" : wolna ? String(i + 1) : "🔒"),
+      el("div", "", "", el("b", "", wolna ? c.tytul : "Niespodzianka"), stan));
+    b.disabled = !wolna;
+    b.onclick = () => { czesc = c; if (gotowa) return podsumowanie(); nr = 0; punkty = 0; wyniki = []; pytanie(); };
+    if (!wolna) zamkniete.push([c, stan]);
+    lista.append(b);
+  });
+  const t = el("div", "tresc", "",
+    el("h1", "", otwarta(DANE.czesci[0]) ? `Wszystkiego najlepszego, ${DANE.imie}!` : `${DANE.imie}, już niedługo...`),
+    el("p", "", "Im więcej dobrych odpowiedzi, tym więcej prezentów."), lista);
+  if (Object.keys(zdobyteCzesci).length) t.append(przycisk("Moje kupony", kupony));
+  pokaz(t);
+  app.insertAdjacentHTML("afterbegin", SCENA);
+  if (zamkniete.length) zegar = setInterval(() => {
+    if (zamkniete.some(([c]) => otwarta(c))) return start();
+    zamkniete.forEach(([c, stan]) => stan.textContent = ileZostalo(c));
+  }, 1000);
+}
+
+function pytanie() {
+  clearInterval(zegar);
+  const RAZEM = czesc.pytania.length;
+  const p = czesc.pytania[nr];
+  let proby = 0;
+  const trasa = el("div", "trasa");
+  czesc.pytania.forEach((_, i) => trasa.append(el("i", i < nr ? (wyniki[i] ? "ok" : "nie") : i === nr ? "tu" : "")));
+  const info = el("div", "info");
+  info.setAttribute("aria-live", "polite");
+  const t = el("div", "tresc", "", trasa, el("p", "", `Pytanie ${nr + 1} z ${RAZEM}`), el("h2", "", p.pytanie));
+  const guziki = p.odpowiedzi.map((o, i) => przycisk(o, () => {
+    const dobrze = i === p.poprawna;
+    guziki[i].classList.add(dobrze ? "dobra" : "zla");
+    guziki[i].disabled = true;
+    if (!dobrze && ++proby < 2) { info.textContent = `Jeszcze jedna szansa! ${p.podpowiedz}`; return; }
+    guziki.forEach(g => g.disabled = true);
+    guziki[p.poprawna].classList.add("dobra");
+    wyniki[nr] = dobrze;
+    trasa.children[nr].className = dobrze ? "ok" : "nie";
+    if (dobrze) {
+      punkty++;
+      const n = czesc.nagrody.find(x => x.prog === punkty);
+      info.replaceChildren(n ? karta(n) : "Brawo!");
+    } else info.textContent = "Tym razem nie, ale lecimy dalej!";
+    const dalej = przycisk("Dalej", () => { nr++; nr < RAZEM ? pytanie() : ratunek(); });
+    t.append(dalej); dalej.scrollIntoView({ block: "nearest" });
+  }, "odp"));
+  t.append(...guziki, info);
+  pokaz(t);
+}
+function opisNagrody(n) { return el("div", "", "", el("b", "", n.nazwa), el("small", "", n.opis)); }
+function karta(n) { return el("div", "nagroda", "", el("span", "", n.ikona), opisNagrody(n)); }
+
+function ratunek() {
+  if (punkty >= czesc.pytania.length) return koniecCzesci();
+  const dalej = () => { punkty++; koniecCzesci(); };
+  pokaz(el("div", "tresc", "", el("p", "", "Pytanie ratunkowe za dodatkowy punkt"),
+    el("h2", "", czesc.ratunek.pytanie), ...czesc.ratunek.odpowiedzi.map(o => przycisk(o, dalej, "odp"))));
+}
+function koniecCzesci() {
+  pamiec("wyniki", { ...punktyCzesci(), [czesc.id]: Math.max(czesc.pewne, punkty) });
+  podsumowanie();
+}
+function podsumowanie() {
+  clearInterval(zegar);
+  const lista = el("div", "kupony");
+  zdobyte(czesc).forEach(n => lista.append(karta(n)));
+  const final = czesc === DANE.czesci.at(-1);
+  pokaz(el("div", "tresc", "", el("h1", "", "Oto Twoje prezenty"), lista,
+    final ? przycisk("Mam dla Ciebie coś jeszcze", rolka) : przycisk("Wróć do podróży", start)));
+}
+function zdobyte(c) {
+  const n = c.nagrody.filter(x => x.prog <= (punktyCzesci()[c.id] || 0));
+  return n.filter(x => !n.some(y => y.zastepuje === x.id));
+}
+
+function rolka() {
+  const kolory = ["#0b4f5c", "#b33f2f", "#16705f", "#7a4b00", "#27476e"];
+  const slajdy = [...DANE.rolka, { final: true, podpis: "Następny przystanek: Madera 2027" }];
+  const r = el("div", "rolka");
+  slajdy.forEach((s, i) => {
+    const k = el("div", "klatka");
+    if (s.final) k.insertAdjacentHTML("beforeend", SCENA.replace('class="scena"', 'style="width:100%;height:100%"'));
+    else if (s.plik) { const img = el("img"); img.src = s.plik; img.alt = s.podpis; k.append(img); }
+    else { const d = el("div", "pusta", `Miejsce na zdjęcie ${i + 1}`); d.style.background = kolory[i % kolory.length]; k.append(d); }
+    k.append(el("p", "", s.podpis));
+    r.append(k);
+  });
+  const klatki = [...r.children];
+  const koniec = () => { clearInterval(zegar); zyczenia(); };
+  const guzik = przycisk("Pomiń", koniec, "pomin");
+  r.append(guzik);
+  pokaz(r);
+  if (DANE.muzyka) { audio = new Audio(DANE.muzyka); audio.play().catch(() => {}); }
+  let i = 0;
+  requestAnimationFrame(() => klatki[0].classList.add("jest"));
+  zegar = setInterval(() => {
+    klatki[i].classList.remove("jest");
+    klatki[++i].classList.add("jest");
+    if (i === klatki.length - 1) { clearInterval(zegar); guzik.textContent = "Dalej"; }
+  }, DANE.sekundyNaZdjecie * 1000);
+}
+function zyczenia() {
+  pokaz(el("div", "tresc", "", el("h1", "", `${DANE.imie},`), el("p", "zyczenia", DANE.zyczenia),
+    el("h2", "", DANE.podpis), przycisk("Zobacz swoje kupony", kupony)));
+}
+function kupony() {
+  if (audio) audio.pause();
+  const uzyte = pamiec("uzyte") || [];
+  const lista = el("div", "kupony");
+  DANE.czesci.flatMap(zdobyte).forEach(n => {
+    const stan = el("em");
+    const b = el("button", "kupon", "", el("span", "", n.ikona), opisNagrody(n), stan);
+    const odswiez = () => {
+      const u = uzyte.includes(n.id);
+      b.classList.toggle("uzyty", u); b.setAttribute("aria-pressed", u);
+      stan.textContent = u ? "Użyty ✓" : "Ważny";
+    };
+    b.onclick = () => { const i = uzyte.indexOf(n.id); i < 0 ? uzyte.push(n.id) : uzyte.splice(i, 1); pamiec("uzyte", uzyte); odswiez(); };
+    odswiez(); lista.append(b);
+  });
+  pokaz(el("div", "tresc", "", el("h1", "", "Twoje kupony"), el("p", "", "Dotknij kuponu, gdy go wykorzystasz."), lista,
+    przycisk("Wróć do podróży", start)));
+}
+start();
+</script>
+</body>
+</html>
