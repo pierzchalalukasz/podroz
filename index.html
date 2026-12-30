@@ -89,6 +89,11 @@ const SCENA = `<svg class="scena" viewBox="0 0 480 400" preserveAspectRatio="xMi
 <path d="M40 130Q120 60 205 72" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="3 9" stroke-linecap="round"/>
 <g class="samolot"><path d="m208 74 48-9q12-1 11 5t-12 7l-15 3-18 25-8 1 9-23-13 2-6 8-6 1 3-12-7-9 6-1z" fill="#fff"/></g></svg>`;
 
+function imie() { // za każdym razem następna ksywka
+  const i = pamiec("ksywka") || 0;
+  pamiec("ksywka", i + 1);
+  return DANE.imiona[i % DANE.imiona.length];
+}
 const otwarta = c => PODGLAD || Date.now() >= new Date(c.otwarcie).getTime();
 const punktyCzesci = () => pamiec("wyniki") || {};
 function ileZostalo(c) {
@@ -113,7 +118,7 @@ function start() {
     lista.append(b);
   });
   const t = el("div", "tresc", "",
-    el("h1", "", otwarta(DANE.czesci[0]) ? `Wszystkiego najlepszego, ${DANE.imie}!` : `${DANE.imie}, już niedługo...`),
+    el("h1", "", otwarta(DANE.czesci[0]) ? `Wszystkiego najlepszego, ${imie()}!` : `${imie()}, już niedługo...`),
     el("p", "", "Im więcej dobrych odpowiedzi, tym więcej prezentów."), lista);
   if (Object.keys(zdobyteCzesci).length) t.append(przycisk("Moje kupony", kupony));
   pokaz(t);
@@ -138,7 +143,7 @@ function pytanie() {
     const dobrze = i === p.poprawna;
     guziki[i].classList.add(dobrze ? "dobra" : "zla");
     guziki[i].disabled = true;
-    if (!dobrze && ++proby < 2) { info.textContent = `Jeszcze jedna szansa! ${p.podpowiedz}`; return; }
+    if (!dobrze && ++proby < 2) { info.textContent = `Jeszcze jedna szansa, ${imie()}! ${p.podpowiedz}`; return; }
     guziki.forEach(g => g.disabled = true);
     guziki[p.poprawna].classList.add("dobra");
     wyniki[nr] = dobrze;
@@ -147,7 +152,7 @@ function pytanie() {
       punkty++;
       const n = czesc.nagrody.find(x => x.prog === punkty);
       info.replaceChildren(n ? karta(n) : "Brawo!");
-    } else info.textContent = "Tym razem nie, ale lecimy dalej!";
+    } else info.textContent = `Tym razem nie, ${imie()}, ale lecimy dalej!`;
     const dalej = przycisk("Dalej", () => { nr++; nr < RAZEM ? pytanie() : ratunek(); });
     t.append(dalej); dalej.scrollIntoView({ block: "nearest" });
   }, "odp"));
@@ -172,7 +177,7 @@ function podsumowanie() {
   const lista = el("div", "kupony");
   zdobyte(czesc).forEach(n => lista.append(karta(n)));
   const final = czesc === DANE.czesci.at(-1);
-  pokaz(el("div", "tresc", "", el("h1", "", "Oto Twoje prezenty"), lista,
+  pokaz(el("div", "tresc", "", el("h1", "", `${imie()}, oto Twoje prezenty`), lista,
     final ? przycisk("Mam dla Ciebie coś jeszcze", rolka) : przycisk("Wróć do podróży", start)));
 }
 function zdobyte(c) {
@@ -207,7 +212,7 @@ function rolka() {
   }, DANE.sekundyNaZdjecie * 1000);
 }
 function zyczenia() {
-  pokaz(el("div", "tresc", "", el("h1", "", `${DANE.imie},`), el("p", "zyczenia", DANE.zyczenia),
+  pokaz(el("div", "tresc", "", el("h1", "", `${imie()},`), el("p", "zyczenia", DANE.zyczenia),
     el("h2", "", DANE.podpis), przycisk("Zobacz swoje kupony", kupony)));
 }
 function kupony() {

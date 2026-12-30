@@ -1,6 +1,6 @@
 // TUTAJ ZMIENIASZ TREŚCI. Miejsca do uzupełnienia mają znacznik [UZUPEŁNIJ].
 const DANE = {
-  imie: "Bubusiu", // imię lub ksywka
+  imiona: ["Bubusiu", "Martulo", "Ziutku", "Kochanie"], // używane po kolei, w formie zwrotu do niej
 
   // Każda część otwiera się sama o godzinie z pola "otwarcie" (rok-miesiąc-dzieńTgodzina).
   // Podgląd wszystkich części bez czekania: dopisz ?podglad na końcu adresu.
