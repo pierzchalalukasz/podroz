@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>Urodzinowa podróż</title>
+<title>Co wujek stawia ciotce w 2027 roku</title>
 <meta name="claude:search" content="Urodzinowy quiz w trzech częściach, które otwierają się o ustalonych godzinach. Dobre odpowiedzi odblokowują prezenty i kupony na wspólne wyjazdy, a na końcu jest pokaz zdjęć i życzenia. Ilustrowana strona na telefon z górami, morzem i samolotem.">
 <style>
 :root{--morze:#0b4f5c;--glebia:#07343e;--piana:#eaf5f1;--slonce:#ffc145;--koral:#f0624d;--tusz:#0a2d35}
@@ -25,7 +25,7 @@ button:focus-visible{outline:3px solid var(--koral);outline-offset:3px}
 .trasa i{flex:1;height:8px;border-radius:4px;background:#c4ddd7}
 .trasa i.ok{background:#25854b}.trasa i.nie{background:var(--koral)}.trasa i.tu{background:var(--slonce)}
 .info{min-height:54px}
-.nagroda{background:var(--morze);color:#fff;border-radius:16px;padding:14px 16px;display:flex;gap:14px;align-items:center;animation:wpad .45s ease-out}
+.nagroda{background:var(--morze);color:#fff;border-radius:16px;padding:14px 16px;display:flex;gap:14px;align-items:center;animation:pop .6s cubic-bezier(.3,1.6,.5,1) both}
 .nagroda span,.kupon span{font-size:34px}
 .nagroda small,.kupon small{display:block;font-size:15px}
 .kupon{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:#fff;border:2px dashed #7fb1a9}
@@ -58,10 +58,31 @@ button:disabled{cursor:default}.glowny:disabled{background:#d3e4df;color:#4d6a70
 .klatka p{position:absolute;inset:auto 0 0;padding:90px 24px 110px;font-size:27px;font-weight:700;line-height:1.2;background:linear-gradient(transparent,rgba(4,30,36,.85))}
 .pomin{position:absolute;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));background:rgba(4,30,36,.7);color:#fff;z-index:2}
 .zyczenia{font-size:21px;white-space:pre-line}
-@keyframes wpad{from{transform:translateY(18px);opacity:0}}
+.tresc>*,.kupony>*{animation:wejscie .45s ease-out both}
+.tresc>:nth-child(2),.kupony>:nth-child(2){animation-delay:.06s}.tresc>:nth-child(3),.kupony>:nth-child(3){animation-delay:.12s}.tresc>:nth-child(4),.kupony>:nth-child(4){animation-delay:.18s}.tresc>:nth-child(5),.kupony>:nth-child(5){animation-delay:.24s}.tresc>:nth-child(n+6),.kupony>:nth-child(n+6){animation-delay:.3s}
+.nagroda span{animation:kolysz 1.6s ease-in-out .5s infinite}
+.czesc.wolna{animation:wejscie .45s ease-out both,puls 2s ease-in-out .6s infinite}
+.slonce{animation:wschod 1.8s ease-out both}
+.fala{animation:fala 7s linear infinite}.fala.druga{animation:fala 5s linear infinite reverse}
+.stok{background:#e4f1f7;cursor:ew-resize}.stok:focus{outline:none}
+.narciarz,.przeszkoda,.meta{position:absolute;left:0;top:0;pointer-events:none}
+.narciarz{font-size:40px;line-height:44px;width:44px;text-align:center;z-index:1}.narciarz.wywrotka{opacity:.45}
+.przeszkoda{font-size:36px;line-height:1}.meta{font-weight:700;font-size:26px;white-space:nowrap;color:var(--tusz)}
+.kufer{font-size:120px;line-height:1.3;text-align:center}
+.pole{overflow-x:clip}
+.stawia{color:var(--slonce);font-weight:700}
+.swieto{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:9}
+.swieto i{position:absolute;left:0;top:0;font-style:normal}.papier{width:9px;height:14px;border-radius:2px}.duza{font-size:48px;line-height:1}
+@keyframes wejscie{from{transform:translateY(20px);opacity:0}}
+@keyframes pop{from{transform:scale(.5);opacity:0}}
+@keyframes kolysz{50%{transform:rotate(-12deg) scale(1.15)}}
+@keyframes puls{50%{transform:scale(1.025)}}
+@keyframes wschod{from{transform:translateY(130px)}}
+@keyframes fala{to{transform:translateX(160px)}}
+@keyframes lec{50%{transform:translateY(-7px)}}
 @keyframes zoom{from{transform:scale(1)}to{transform:scale(1.1)}}
 @keyframes lot{from{transform:translate(-70px,45px)}to{transform:none}}
-.samolot{animation:lot 1.8s ease-out}
+.samolot{animation:lot 1.8s ease-out,lec 3s ease-in-out 1.8s infinite}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -71,8 +92,9 @@ button:disabled{cursor:default}.glowny:disabled{background:#d3e4df;color:#4d6a70
 <script src="gry.js"></script>
 <script>
 const app = document.getElementById("app");
-const PODGLAD = new URLSearchParams(location.search).has("podglad");
-let czesc, nr = 0, punkty = 0, wyniki = [], zegar, audio;
+// Na tym komputerze wszystko jest odblokowane, na publicznej stronie działają kłódki.
+const PODGLAD = ["localhost", "127.0.0.1", ""].includes(location.hostname) || new URLSearchParams(location.search).has("podglad");
+let czesc, nr = 0, wyniki = [], zegar, audio;
 
 function el(tag, klasa, tekst, ...dzieci) {
   const e = document.createElement(tag);
@@ -89,7 +111,7 @@ function przycisk(tekst, akcja, klasa = "glowny") {
 function pokaz(...elementy) { app.replaceChildren(...elementy); scrollTo(0, 0); }
 const zapas = {};
 function pamiec(klucz, wartosc) {
-  klucz = (PODGLAD ? "podglad-" : "urodziny-") + klucz;
+  klucz = (PODGLAD ? "podglad2-" : "urodziny2-") + klucz;
   if (wartosc !== undefined) zapas[klucz] = wartosc;
   try {
     if (wartosc === undefined) return JSON.parse(localStorage.getItem(klucz)) ?? zapas[klucz];
@@ -97,11 +119,11 @@ function pamiec(klucz, wartosc) {
   } catch { return zapas[klucz]; }
 }
 const SCENA = `<svg class="scena" viewBox="0 0 480 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-<rect width="480" height="400" fill="#ffc145"/><circle cx="345" cy="150" r="62" fill="#fff1c9"/>
+<rect width="480" height="400" fill="#ffc145"/><circle class="slonce" cx="345" cy="150" r="62" fill="#fff1c9"/>
 <path d="M0 285 95 175l55 52 88-132 92 120 48-42 102 112v115H0z" fill="#f0624d"/>
 <path d="M0 310 80 240l80 45 90-72 95 66 60-34 75 55v90H0z" fill="#16705f"/>
-<path d="M0 318q40-16 80 0t80 0 80 0 80 0 80 0 80 0v82H0z" fill="#0b4f5c"/>
-<path d="M0 352q40-14 80 0t80 0 80 0 80 0 80 0 80 0v48H0z" fill="#07343e"/>
+<path class="fala" d="M-160 318q40-16 80 0t80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0v82h-800z" fill="#0b4f5c"/>
+<path class="fala druga" d="M-160 352q40-14 80 0t80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0v48h-800z" fill="#07343e"/>
 <path d="M40 130Q120 60 205 72" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="3 9" stroke-linecap="round"/>
 <g class="samolot"><path d="m208 74 48-9q12-1 11 5t-12 7l-15 3-18 25-8 1 9-23-13 2-6 8-6 1 3-12-7-9 6-1z" fill="#fff"/></g></svg>`;
 
@@ -133,19 +155,21 @@ function start() {
   const zamkniete = [], wToku = pamiec("w-toku") || {};
   DANE.czesci.forEach((c, i) => {
     const gotowa = c.id in zdobyteCzesci, wolna = otwarta(c);
-    const stan = el("small", "", gotowa ? "Ukończona, zobacz nagrody" : wToku[c.id] ? "W trakcie, wróć do gry" : wolna ? c.opis : ileZostalo(c));
+    const stan = el("small", "", gotowa ? "Zaliczone, zobacz, co stawia wujek" : wToku[c.id] ? "W trakcie, wróć do gry" : wolna ? c.opis : ileZostalo(c));
     const b = el("button", "czesc" + (gotowa ? " gotowa" : wolna ? " wolna" : ""), "",
       el("span", "", gotowa ? "✓" : wolna ? String(i + 1) : "🔒"),
-      el("div", "", "", el("b", "", wolna ? c.tytul : "Niespodzianka"), stan));
+      el("div", "", "", el("b", "", wolna ? c.tytul : "Wujek coś szykuje"), stan));
     b.disabled = !wolna;
     b.onclick = () => otworz(c);
     if (!wolna) zamkniete.push([c, stan]);
     lista.append(b);
   });
   const t = el("div", "tresc", "",
-    el("h1", "", otwarta(DANE.czesci[0]) ? `Wszystkiego najlepszego, ${imie()}!` : `${imie()}, już niedługo...`),
-    el("p", "", "Im więcej dobrych odpowiedzi, tym więcej prezentów."), lista);
-  if (Object.keys(zdobyteCzesci).length) t.append(przycisk("Moje kupony", kupony));
+    el("h1", "", DANE.haslo),
+    el("p", "", otwarta(DANE.czesci[0])
+      ? `Wszystkiego najlepszego, ${imie()}! Im lepiej Ci pójdzie, tym więcej wujek stawia.`
+      : `${imie()}, już niedługo! Wujek jeszcze szykuje portfel.`), lista);
+  if (Object.keys(zdobyteCzesci).length) t.append(przycisk("Rachunek dla wujka", kupony));
   if (PODGLAD) t.append(przycisk("Podgląd: zacznij od nowa", () => { ["wyniki", "w-toku", "uzyte"].forEach(k => pamiec(k, k === "uzyte" ? [] : {})); start(); }, "odp"));
   pokaz(t);
   app.insertAdjacentHTML("afterbegin", SCENA);
@@ -156,12 +180,12 @@ function start() {
 }
 
 // Postęp zapisuje się po każdej odpowiedzi, więc odświeżenie nie pozwala zacząć od nowa.
-function zapisz(zmiany) { pamiec("w-toku", { ...(pamiec("w-toku") || {}), [czesc.id]: { nr, punkty, wyniki, zle: [], proby: 0, ...zmiany } }); }
+function zapisz(zmiany) { pamiec("w-toku", { ...(pamiec("w-toku") || {}), [czesc.id]: { nr, wyniki, zle: [], proby: 0, ...zmiany } }); }
 function otworz(c) {
   czesc = c;
   if (c.id in punktyCzesci()) return podsumowanie();
   const w = (pamiec("w-toku") || {})[c.id];
-  ({ nr, punkty, wyniki } = w || { nr: 0, punkty: 0, wyniki: [] });
+  ({ nr, wyniki } = w || { nr: 0, wyniki: [] });
   if (!w) zapisz();
   nr < c.pytania.length ? pytanie() : ratunek();
 }
@@ -181,10 +205,9 @@ function pytanie() {
     wyniki[nr] = dobrze;
     trasa.children[nr].className = dobrze ? "ok" : "nie";
     if (dobrze) {
-      punkty++;
-      const n = czesc.nagrody.find(x => x.prog === punkty);
-      info.replaceChildren(n ? karta(n) : "Brawo!");
-    } else info.textContent = `Tym razem nie, ${imie()}, ale lecimy dalej!`;
+      const n = czesc.nagrody.find(x => x.id === p.nagroda);
+      info.replaceChildren(karta(n)); swietuj(n);
+    } else info.textContent = `Tym razem nie, ${imie()}. Portfel wujka odetchnął, ale gramy dalej!`;
     zapisz({ nr: nr + 1 });
     const dalej = przycisk("Dalej", () => { nr++; nr < RAZEM ? pytanie() : ratunek(); });
     t.append(dalej); dalej.scrollIntoView({ block: "nearest" });
@@ -195,7 +218,7 @@ function pytanie() {
     const koniec = wygrana => {
       if (wygrana || ++proby >= 2) return rozstrzygnij(wygrana);
       zapisz({ proby });
-      info.replaceChildren(el("p", "", `Prawie, ${imie()}! Masz jeszcze jedną próbę.`), przycisk("Jeszcze raz", graj));
+      info.replaceChildren(el("p", "", `Prawie, ${imie()}! Wujek daje jeszcze jedną próbę.`), przycisk("Jeszcze raz", graj));
       info.scrollIntoView({ block: "nearest" });
     };
     pole.append(el("p", "", p.opis), przycisk(proby ? "Gram ostatnią próbę" : "Gram!", graj));
@@ -206,6 +229,7 @@ function pytanie() {
       const dobrze = i === p.poprawna;
       guziki[i].classList.add(dobrze ? "dobra" : "zla");
       guziki[i].disabled = true;
+      if (!dobrze) animuj(guziki[i], WSTRZAS, { duration: 350 });
       if (!dobrze && ++proby < 2) { zle.push(i); zapisz({ proby, zle }); podpowiedz(); return; }
       guziki.forEach(g => g.disabled = true);
       guziki[p.poprawna].classList.add("dobra");
@@ -218,16 +242,23 @@ function pytanie() {
   pokaz(t);
 }
 function opisNagrody(n) { return el("div", "", "", el("b", "", n.nazwa), el("small", "", n.opis)); }
-function karta(n) { return el("div", "nagroda", "", el("span", "", n.ikona), opisNagrody(n)); }
+function karta(n) {
+  const o = opisNagrody(n);
+  o.prepend(el("small", "stawia", "Wujek stawia:"));
+  return el("div", "nagroda", "", el("span", "", n.ikona), o);
+}
 
-function ratunek() {
-  if (punkty >= czesc.pytania.length) return koniecCzesci();
-  const dalej = () => { punkty++; koniecCzesci(); };
-  pokaz(el("div", "tresc", "", el("p", "", "Pytanie ratunkowe za dodatkowy punkt"),
+function wygrane() { return czesc.pytania.filter((_, i) => wyniki[i]).map(p => p.nagroda); }
+function ratunek() { // ostatnia szansa na jedną straconą nagrodę
+  const ma = wygrane();
+  const brak = czesc.nagrody.find(n => !n.pewna && !ma.includes(n.id) && !czesc.nagrody.some(x => x.zastepuje === n.id && ma.includes(x.id)));
+  if (!brak) return koniecCzesci(ma);
+  const dalej = () => { koniecCzesci([...ma, brak.id]); swietuj(brak); };
+  pokaz(el("div", "tresc", "", el("p", "", "Wujek ma miękkie serce: odzyskaj straconą nagrodę"),
     el("h2", "", czesc.ratunek.pytanie), ...czesc.ratunek.odpowiedzi.map(o => przycisk(o, dalej, "odp"))));
 }
-function koniecCzesci() {
-  pamiec("wyniki", { ...punktyCzesci(), [czesc.id]: Math.max(czesc.pewne, punkty) });
+function koniecCzesci(ma) {
+  pamiec("wyniki", { ...punktyCzesci(), [czesc.id]: czesc.nagrody.filter(n => n.pewna || ma.includes(n.id)).map(n => n.id) });
   podsumowanie();
 }
 function podsumowanie() {
@@ -235,11 +266,11 @@ function podsumowanie() {
   const lista = el("div", "kupony");
   zdobyte(czesc).forEach(n => lista.append(karta(n)));
   const final = czesc === DANE.czesci.at(-1);
-  pokaz(el("div", "tresc", "", el("h1", "", `${imie()}, oto Twoje prezenty`), lista,
-    final ? przycisk("Mam dla Ciebie coś jeszcze", rolka) : przycisk("Wróć do podróży", start)));
+  pokaz(el("div", "tresc", "", el("h1", "", `${imie()}, wujek stawia!`), lista,
+    final ? przycisk("Wujek ma coś jeszcze", rolka) : przycisk("Wróć do podróży", start)));
 }
 function zdobyte(c) {
-  const n = c.nagrody.filter(x => x.prog <= (punktyCzesci()[c.id] || 0));
+  const n = c.nagrody.filter(x => (punktyCzesci()[c.id] || []).includes(x.id));
   return n.filter(x => !n.some(y => y.zastepuje === x.id));
 }
 
@@ -271,7 +302,7 @@ function rolka() {
 }
 function zyczenia() {
   pokaz(el("div", "tresc", "", el("h1", "", `${imie()},`), el("p", "zyczenia", DANE.zyczenia),
-    el("h2", "", DANE.podpis), przycisk("Zobacz swoje kupony", kupony)));
+    el("h2", "", DANE.podpis), przycisk("Zobacz rachunek dla wujka", kupony)));
 }
 function kupony() {
   if (audio) audio.pause();
@@ -283,12 +314,12 @@ function kupony() {
     const odswiez = () => {
       const u = uzyte.includes(n.id);
       b.classList.toggle("uzyty", u); b.setAttribute("aria-pressed", u);
-      stan.textContent = u ? "Użyty ✓" : "Ważny";
+      stan.textContent = u ? "Postawił ✓" : "Wujek wisi";
     };
     b.onclick = () => { const i = uzyte.indexOf(n.id); i < 0 ? uzyte.push(n.id) : uzyte.splice(i, 1); pamiec("uzyte", uzyte); odswiez(); };
     odswiez(); lista.append(b);
   });
-  pokaz(el("div", "tresc", "", el("h1", "", "Twoje kupony"), el("p", "", "Dotknij kuponu, gdy go wykorzystasz."), lista,
+  pokaz(el("div", "tresc", "", el("h1", "", "Rachunek dla wujka"), el("p", "", "Dotknij kuponu, gdy wujek już postawi."), lista,
     przycisk("Wróć do podróży", start)));
 }
 // Po odświeżeniu wracamy prosto do zaczętej części.

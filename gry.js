@@ -7,6 +7,39 @@ const losuj = t => {
   }
   return w;
 };
+const RUCH = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+const animuj = (e, klatki, opcje) => RUCH && e.animate ? e.animate(klatki, opcje) : null;
+const WSTRZAS = [0, -9, 9, -6, 6, 0].map(x => ({ transform: `translateX(${x}px)` }));
+function wybuch(e, potem) {
+  const t = e.style.transform;
+  const a = animuj(e, [{ transform: t, opacity: 1 }, { transform: t + " scale(1.9)", opacity: 0 }], { duration: 220 });
+  a ? a.onfinish = potem : potem();
+}
+// Animacja po zdobyciu nagrody: ikony spadają, skaczą po fali albo przejeżdżają przez ekran
+function swietuj(n) {
+  if (!RUCH) return;
+  const warstwa = el("div", "swieto");
+  warstwa.setAttribute("aria-hidden", "true");
+  document.body.append(warstwa);
+  const W = innerWidth, H = innerHeight, kolory = ["#ffc145", "#f0624d", "#16705f", "#0b4f5c", "#ffffff"];
+  const dodaj = (klasa, tekst, klatki, opcje) => { const e = el("i", klasa, tekst); warstwa.append(e); animuj(e, klatki, { fill: "both", ...opcje }); return e; };
+  for (let i = 0; i < 45; i++) {
+    const x = Math.random() * W, obrot = Math.random() * 720 - 360;
+    dodaj("papier", "", [{ transform: `translate(${x}px, -20px)` }, { transform: `translate(${x + Math.random() * 120 - 60}px, ${H + 20}px) rotate(${obrot}deg)` }],
+      { duration: 1500 + Math.random() * 1200, delay: Math.random() * 500, easing: "ease-in" }).style.background = kolory[i % 5];
+  }
+  if (n.animacja === "skok") for (let i = 0; i < 4; i++) {
+    const s = -80 + i * W / 6, w = W * .55;
+    dodaj("duza", n.ikona, [0, .25, .5, .75, 1].map(f => ({ transform: `translate(${s + w * f}px, ${H + 40 - Math.sin(Math.PI * f) * H * .5}px) scaleX(-1) rotate(${50 - 100 * f}deg)` })), { duration: 1500, delay: i * 280 });
+  }
+  else if (n.animacja === "przejazd") for (let i = 0; i < 3; i++)
+    dodaj("duza", n.ikona, [{ transform: `translate(${W + 60}px, ${H * (.2 + i * .15)}px)` }, { transform: `translate(-90px, ${H * (.5 + i * .15)}px)` }], { duration: 1800, delay: i * 320, easing: "ease-in-out" });
+  else for (let i = 0; i < 10; i++) {
+    const x = Math.random() * (W - 50);
+    dodaj("duza", n.ikona, [{ transform: `translate(${x}px, -70px)` }, { transform: `translate(${x}px, ${H + 70}px) rotate(${Math.random() * 360 - 180}deg)` }], { duration: 1600 + Math.random() * 900, delay: Math.random() * 600, easing: "ease-in" });
+  }
+  setTimeout(() => warstwa.remove(), 3400);
+}
 // Pętla liczy tylko czas, gdy strona jest widoczna, i zatrzymuje się po wyjściu z gry.
 function petla(pole, krok) {
   let ostatni;
@@ -40,8 +73,8 @@ const GRY = {
         b.style.transform = "translateY(-60px)";
         b.onpointerdown = () => {
           if (koniecGry || b.disabled) return;
-          b.disabled = true; b.remove(); rzeczy = rzeczy.filter(x => x !== r);
-          dobra ? zlapane++ : bledy++;
+          b.disabled = true; wybuch(b, () => b.remove()); rzeczy = rzeczy.filter(x => x !== r);
+          if (dobra) zlapane++; else { bledy++; animuj(plansza, WSTRZAS, { duration: 350 }); }
           if (zlapane >= p.cel) zakoncz(true); else if (bledy >= 3) zakoncz(false);
         };
         rzeczy.push(r); plansza.append(b);
@@ -69,7 +102,7 @@ const GRY = {
       zakryj();
       b.onclick = () => {
         if (blokada || b.classList.contains("odkryty")) return;
-        b.textContent = ikona; b.classList.add("odkryty"); b.setAttribute("aria-label", `Karta ${i + 1}, ${ikona}`);
+        b.textContent = ikona; b.classList.add("odkryty"); animuj(b, [{ transform: "rotateY(90deg)" }, { transform: "none" }], { duration: 220 }); b.setAttribute("aria-label", `Karta ${i + 1}, ${ikona}`);
         odkryte.push({ b, ikona, zakryj });
         if (odkryte.length < 2) return;
         const [a, c] = odkryte; odkryte = []; ruchy--;
@@ -84,6 +117,56 @@ const GRY = {
     pokazStan();
   },
 
+  // Zjedź na dół i omijaj przeszkody
+  narty(p, pole, koniec) {
+    const wybor = el("div", "rzeczy");
+    p.postacie.forEach(([ikona, nazwa]) => {
+      const b = el("button", "rzecz", "", el("span", "", ikona), el("b", "", nazwa));
+      b.onclick = () => zjazd(ikona);
+      wybor.append(b);
+    });
+    pole.append(el("p", "licznik", "Na czym zjeżdżasz?"), wybor);
+    function zjazd(ikona) {
+      const licznik = el("p", "licznik"), stok = el("div", "plansza stok"), ja = el("div", "narciarz", ikona);
+      stok.append(ja); pole.replaceChildren(licznik, stok);
+      stok.tabIndex = 0; stok.setAttribute("aria-label", "Stok, steruj palcem albo strzałkami"); stok.focus({ preventScroll: true });
+      const W = stok.clientWidth, H = stok.clientHeight, Y = 80;
+      let x = W / 2, cel = x, czas = 0, nast = 0.6, wywrotki = 0, ochrona = 0, meta = null, koniecGry = false, rzeczy = [];
+      const ustaw = e => { cel = Math.max(24, Math.min(W - 24, e.clientX - stok.getBoundingClientRect().left)); };
+      stok.onpointerdown = e => { try { stok.setPointerCapture(e.pointerId); } catch {} ustaw(e); };
+      stok.onpointermove = ustaw;
+      stok.onkeydown = e => {
+        const k = { ArrowLeft: -50, ArrowRight: 50 }[e.key];
+        if (k) { e.preventDefault(); cel = Math.max(24, Math.min(W - 24, cel + k)); }
+      };
+      const dodaj = (znak, klasa, px) => { const r = { b: el("div", klasa, znak), x: px, y: H + 40 }; rzeczy.push(r); stok.append(r.b); return r; };
+      petla(stok, dt => {
+        if (koniecGry) return false;
+        czas += dt; nast -= dt; ochrona -= dt;
+        const v = 150 + 90 * Math.min(1, czas / p.sekundy);
+        const dx = (cel - x) * Math.min(1, dt * 9);
+        x += dx;
+        ja.style.transform = `translate(${x - 22}px, ${Y - 22}px) rotate(${Math.max(-25, Math.min(25, -dx * 4))}deg)`;
+        ja.classList.toggle("wywrotka", ochrona > 0);
+        if (czas < p.sekundy - 1 && nast <= 0) {
+          nast = 0.5 + Math.random() * 0.25;
+          dodaj(["🌲", "🌲", "🌲", "🪨", "⛄"][Math.floor(Math.random() * 5)], "przeszkoda", 20 + Math.random() * (W - 40));
+        }
+        if (czas >= p.sekundy && !meta) { meta = dodaj("🏁 META 🏁", "meta", W / 2); }
+        rzeczy = rzeczy.filter(r => {
+          r.y -= v * dt;
+          r.b.style.transform = `translate(${r.x}px, ${r.y}px) translate(-50%, -50%)`;
+          if (r !== meta && ochrona <= 0 && Math.hypot(r.x - x, r.y - Y) < 30) { wywrotki++; ochrona = 1.2; }
+          if (r.y > -40) return true;
+          r.b.remove(); return false;
+        });
+        licznik.textContent = `Trasa: ${Math.min(100, Math.round(czas / p.sekundy * 100))}% · Wywrotki: ${wywrotki} z 3`;
+        if (wywrotki >= 3) { koniecGry = true; koniec(false); }
+        else if (meta && meta.y <= Y) { koniecGry = true; koniec(true); }
+      });
+    }
+  },
+
   // Zatrzymaj samolot nad celem
   samolot(p, pole, koniec) {
     const licznik = el("p", "licznik"), niebo = el("div", "niebo"), cel = el("div", "cel", p.cel), lot = el("div", "lot", "✈️");
@@ -95,8 +178,11 @@ const GRY = {
       if (stoi) return;
       stoi = true; proba++;
       const x = pozycja();
-      if (x >= start && x <= start + 24) { trafienia++; cel.classList.add("trafiony"); }
-      if (trafienia >= 2 || proba - trafienia >= 2) { stop.disabled = true; pokazStan(); return koniec(trafienia >= 2); }
+      if (x >= start && x <= start + 24) {
+        trafienia++; cel.classList.add("trafiony");
+        animuj(lot, [{ transform: "translate(-50%, 0) rotate(0)" }, { transform: "translate(-50%, 44px) rotate(45deg)" }], { duration: 600, easing: "ease-in", fill: trafienia >= 2 ? "forwards" : "none" });
+      } else animuj(niebo, WSTRZAS, { duration: 350 });
+      if (trafienia >= 2 || proba - trafienia >= 2) { stop.disabled = true; pokazStan(); return setTimeout(() => koniec(trafienia >= 2), 700); }
       setTimeout(() => { nowyCel(); stoi = false; pokazStan(); }, 900);
     });
     const pozycja = () => { const f = faza % 2; return 4 + 92 * (f < 1 ? f : 2 - f); };
@@ -128,7 +214,13 @@ const GRY = {
     const zamknij = przycisk("Zamknij walizkę", () => {
       zamknij.disabled = true;
       siatka.querySelectorAll("button").forEach(b => b.disabled = true);
-      koniec([...wybrane].every(r => r[2]));
+      const dobrze = [...wybrane].every(r => r[2]);
+      const kufer = el("div", "kufer", "🧳");
+      pole.replaceChildren(licznik, kufer);
+      animuj(kufer, dobrze
+        ? [{ transform: "scale(.3)" }, { transform: "scale(1.2)", offset: .4 }, { transform: "scale(1)", offset: .6 }, { transform: "translateX(110vw) rotate(12deg)" }]
+        : WSTRZAS, { duration: dobrze ? 1100 : 500, easing: "ease-in-out", fill: dobrze ? "forwards" : "none" });
+      setTimeout(() => koniec(dobrze), RUCH ? (dobrze ? 1100 : 500) : 0);
     });
     zamknij.disabled = true;
     pole.append(licznik, siatka, zamknij);
