@@ -4,6 +4,7 @@ const DANE = {
 
   // Każda część otwiera się sama o godzinie z pola "otwarcie" (rok-miesiąc-dzieńTgodzina).
   // Podgląd wszystkich części bez czekania: dopisz ?podglad na końcu adresu.
+  // Zamiast pytania może być mini gra (pole "gra"): lap, pary, samolot albo walizka.
   // poprawna: numer dobrej odpowiedzi, licząc od 0
   // Nagroda z polem "zastepuje" ulepsza wcześniejszą o podanym id.
   // Po ostatniej części pojawia się rolka i życzenia.
@@ -16,7 +17,7 @@ const DANE = {
       pytania: [
         { pytanie: "Gdzie się poznaliśmy?", odpowiedzi: ["W kolejce po pączki", "Na Tinderze", "W pociągu"], poprawna: 1, podpowiedz: "Wystarczył jeden ruch palcem w prawo." },
         { pytanie: "Co piłaś na naszym pierwszym spotkaniu?", odpowiedzi: ["Podwójne espresso", "Herbatkę z termosu", "Małe cappuccino"], poprawna: 2, podpowiedz: "Małe, z mleczną pianką." },
-        { pytanie: "Co było w menu na naszej drugiej randce?", odpowiedzi: ["Pizza i wino", "Sushi i sake", "Kebab i kompot"], poprawna: 0, podpowiedz: "Pomyśl o Włoszech." }
+        { gra: "lap", pytanie: "Nasza druga randka: złap pizzę i wino!", opis: "Dotykaj pizzy i wina, zanim spadną. Uważaj na resztę menu.", dobre: ["🍕", "🍷"], zle: ["🍣", "🥦", "🌮"], cel: 10, sekundy: 25 }
       ],
       nagrody: [
         { id: "paczek", prog: 1, ikona: "🍩", nazwa: "Pączek z ulubionej pączkarni", opis: "Do odebrania w dniu urodzin" },
@@ -31,9 +32,9 @@ const DANE = {
       ratunek: { pytanie: "Góry czy morze?", odpowiedzi: ["Góry i morze", "Morze i góry"] }, // każda odpowiedź jest dobra
       pytania: [
         { pytanie: "Który tatrzański szczyt nazywają śpiącym rycerzem?", odpowiedzi: ["Giewont", "Rysy", "Kasprowy Wierch"], poprawna: 0, podpowiedz: "Widać go z Zakopanego, a na szczycie stoi krzyż." },
+        { gra: "pary", pytanie: "Znajdź pary: góry i morze", opis: "Odkrywaj po dwie karty i dobieraj takie same.", ikony: ["⛰️", "🌊", "🐑", "🐚", "🎿", "⛵"], ruchy: 18 },
         { pytanie: "Jaki okręt-muzeum stoi w Gdyni?", odpowiedzi: ["Titanic", "Czarna Perła", "ORP Błyskawica"], poprawna: 2, podpowiedz: "Najpierw ją widać, potem słychać grzmot." },
-        { pytanie: "[UZUPEŁNIJ] Dokąd pojechaliśmy na pierwszy wspólny wyjazd?", odpowiedzi: ["Zła odpowiedź", "Dobra odpowiedź", "Śmieszna odpowiedź"], poprawna: 1, podpowiedz: "Tu wpisz podpowiedź." },
-        { pytanie: "[UZUPEŁNIJ] Które z nas pierwsze powiedziało „kocham”?", odpowiedzi: ["Ja", "Ty", "Kot sąsiadów"], poprawna: 0, podpowiedz: "Tu wpisz podpowiedź." }
+        { gra: "samolot", pytanie: "Wyląduj w Gdyni!", opis: "Zatrzymaj samolot nad celem. Wystarczą dwa trafienia w trzech podejściach.", cel: "Gdynia" }
       ],
       nagrody: [
         { id: "gdynia1", prog: 1, ikona: "🌊", nazwa: "Gdynia na 1 dzień", opis: "Spacer nad morzem i gofry" },
@@ -49,8 +50,10 @@ const DANE = {
       ratunek: { pytanie: "Kto kocha Cię najbardziej na świecie?", odpowiedzi: ["Ty!", "Oczywiście, że Ty!"] }, // każda odpowiedź jest dobra
       pytania: [
         { pytanie: "Jak nazywa się stolica Madery?", odpowiedzi: ["Porto", "Funchal", "Faro"], poprawna: 1, podpowiedz: "Zaczyna się tak samo jak „fun”." },
-        { pytanie: "Z czego robi się tradycyjną ponchę na Maderze?", odpowiedzi: ["Z wina i coli", "Z rumu, miodu i cytryny", "Z mleka i banana"], poprawna: 1, podpowiedz: "Słodkie, kwaśne i mocne." },
-        { pytanie: "[UZUPEŁNIJ] Co najbardziej w Tobie uwielbiam?", odpowiedzi: ["Uśmiech", "Poczucie humoru", "Wszystko naraz"], poprawna: 2, podpowiedz: "Nie da się wybrać jednej rzeczy." }
+        { gra: "walizka", pytanie: "Spakuj walizkę na Maderę", opis: "Wybierz 6 rzeczy, które naprawdę się przydadzą.", rzeczy: [
+          ["🧴", "Krem z filtrem", true], ["🥾", "Buty na szlak", true], ["👙", "Strój kąpielowy", true], ["🧥", "Kurtka od wiatru", true], ["🪪", "Dowód osobisty", true], ["📷", "Aparat", true],
+          ["🛷", "Sanki", false], ["🎄", "Choinka", false], ["🌵", "Kaktus", false], ["📺", "Telewizor", false]] },
+        { pytanie: "Co najbardziej w Tobie uwielbiam?", odpowiedzi: ["Uśmiech", "Poczucie humoru", "Wszystko naraz"], poprawna: 2, podpowiedz: "Nie da się wybrać jednej rzeczy." }
       ],
       nagrody: [
         { id: "madera", prog: 1, ikona: "🌴", nazwa: "Wakacje na Maderze", opis: "Następny duży przystanek: 2027" },

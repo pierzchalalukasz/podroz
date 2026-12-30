@@ -34,6 +34,21 @@ button:focus-visible{outline:3px solid var(--koral);outline-offset:3px}
 .czesc{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:#d3e4df}
 .czesc span{font-size:24px;font-weight:700;width:34px;text-align:center}.czesc small{display:block;font-size:15px;font-variant-numeric:tabular-nums}
 .czesc.wolna{background:var(--slonce)}.czesc.gotowa{background:#c9efd4}.czesc:disabled{cursor:default;color:inherit}
+.licznik{font-weight:700;font-variant-numeric:tabular-nums;font-size:16px}
+.pole{display:flex;flex-direction:column;gap:14px}
+button:disabled{cursor:default}.glowny:disabled{background:#d3e4df;color:#4d6a70}
+.plansza{position:relative;height:min(380px,48dvh);background:var(--morze);border-radius:16px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.spada{position:absolute;top:0;width:60px;height:60px;padding:0;background:none;font-size:42px;line-height:60px;touch-action:none}
+.siatka{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.kafel{aspect-ratio:1;padding:0;font-size:32px;font-weight:700;background:var(--morze);color:#fff}
+.kafel.odkryty{background:#fff}.kafel.para{background:#c9efd4}
+.niebo{position:relative;height:150px;background:var(--slonce);border-radius:16px;overflow:hidden}
+.cel{position:absolute;bottom:0;width:24%;height:62px;background:var(--morze);color:#fff;font-size:15px;font-weight:700;display:grid;place-items:center;border-radius:10px 10px 0 0}
+.cel.trafiony{background:#25854b}
+.lot{position:absolute;top:26px;font-size:40px;line-height:1;transform:translateX(-50%)}
+.rzeczy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.rzecz{background:#fff;border:2px solid #bfdad4;padding:8px 10px;display:flex;align-items:center;gap:8px;text-align:left;font-size:15px;line-height:1.2}
+.rzecz span{font-size:28px}.rzecz[aria-pressed=true]{background:var(--slonce);border-color:#b37a00}
 .kupony{display:flex;flex-direction:column;gap:10px}
 .rolka{position:absolute;inset:0;background:var(--glebia);color:#fff}
 .klatka{position:absolute;inset:0;opacity:0;transition:opacity 1s}
@@ -53,6 +68,7 @@ button:focus-visible{outline:3px solid var(--koral);outline-offset:3px}
 <body>
 <main id="app"></main>
 <script src="dane.js"></script>
+<script src="gry.js"></script>
 <script>
 const app = document.getElementById("app");
 const PODGLAD = new URLSearchParams(location.search).has("podglad");
@@ -114,15 +130,15 @@ function start() {
   clearInterval(zegar);
   const zdobyteCzesci = punktyCzesci();
   const lista = el("div", "kupony");
-  const zamkniete = [];
+  const zamkniete = [], wToku = pamiec("w-toku") || {};
   DANE.czesci.forEach((c, i) => {
     const gotowa = c.id in zdobyteCzesci, wolna = otwarta(c);
-    const stan = el("small", "", gotowa ? "Ukończona, zobacz nagrody" : wolna ? c.opis : ileZostalo(c));
+    const stan = el("small", "", gotowa ? "Ukończona, zobacz nagrody" : wToku[c.id] ? "W trakcie, wróć do gry" : wolna ? c.opis : ileZostalo(c));
     const b = el("button", "czesc" + (gotowa ? " gotowa" : wolna ? " wolna" : ""), "",
       el("span", "", gotowa ? "✓" : wolna ? String(i + 1) : "🔒"),
       el("div", "", "", el("b", "", wolna ? c.tytul : "Niespodzianka"), stan));
     b.disabled = !wolna;
-    b.onclick = () => { czesc = c; if (gotowa) return podsumowanie(); nr = 0; punkty = 0; wyniki = []; pytanie(); };
+    b.onclick = () => otworz(c);
     if (!wolna) zamkniete.push([c, stan]);
     lista.append(b);
   });
@@ -130,6 +146,7 @@ function start() {
     el("h1", "", otwarta(DANE.czesci[0]) ? `Wszystkiego najlepszego, ${imie()}!` : `${imie()}, już niedługo...`),
     el("p", "", "Im więcej dobrych odpowiedzi, tym więcej prezentów."), lista);
   if (Object.keys(zdobyteCzesci).length) t.append(przycisk("Moje kupony", kupony));
+  if (PODGLAD) t.append(przycisk("Podgląd: zacznij od nowa", () => { ["wyniki", "w-toku", "uzyte"].forEach(k => pamiec(k, k === "uzyte" ? [] : {})); start(); }, "odp"));
   pokaz(t);
   app.insertAdjacentHTML("afterbegin", SCENA);
   if (zamkniete.length) zegar = setInterval(() => {
@@ -138,23 +155,29 @@ function start() {
   }, 1000);
 }
 
+// Postęp zapisuje się po każdej odpowiedzi, więc odświeżenie nie pozwala zacząć od nowa.
+function zapisz(zmiany) { pamiec("w-toku", { ...(pamiec("w-toku") || {}), [czesc.id]: { nr, punkty, wyniki, zle: [], proby: 0, ...zmiany } }); }
+function otworz(c) {
+  czesc = c;
+  if (c.id in punktyCzesci()) return podsumowanie();
+  const w = (pamiec("w-toku") || {})[c.id];
+  ({ nr, punkty, wyniki } = w || { nr: 0, punkty: 0, wyniki: [] });
+  if (!w) zapisz();
+  nr < c.pytania.length ? pytanie() : ratunek();
+}
 function pytanie() {
   clearInterval(zegar);
   const RAZEM = czesc.pytania.length;
   const p = czesc.pytania[nr];
-  let proby = 0;
+  const zapis = (pamiec("w-toku") || {})[czesc.id] || {};
+  const zle = [...(zapis.zle || [])];
+  let proby = zapis.proby || 0;
   const trasa = el("div", "trasa");
   czesc.pytania.forEach((_, i) => trasa.append(el("i", i < nr ? (wyniki[i] ? "ok" : "nie") : i === nr ? "tu" : "")));
   const info = el("div", "info");
   info.setAttribute("aria-live", "polite");
-  const t = el("div", "tresc", "", trasa, el("p", "", `Pytanie ${nr + 1} z ${RAZEM}`), el("h2", "", p.pytanie));
-  const guziki = p.odpowiedzi.map((o, i) => przycisk(o, () => {
-    const dobrze = i === p.poprawna;
-    guziki[i].classList.add(dobrze ? "dobra" : "zla");
-    guziki[i].disabled = true;
-    if (!dobrze && ++proby < 2) { info.textContent = `Jeszcze jedna szansa, ${imie()}! ${p.podpowiedz}`; return; }
-    guziki.forEach(g => g.disabled = true);
-    guziki[p.poprawna].classList.add("dobra");
+  const t = el("div", "tresc", "", trasa, el("p", "", `${p.gra ? "Mini gra" : "Pytanie"}, etap ${nr + 1} z ${RAZEM}`), el("h2", "", p.pytanie));
+  const rozstrzygnij = dobrze => {
     wyniki[nr] = dobrze;
     trasa.children[nr].className = dobrze ? "ok" : "nie";
     if (dobrze) {
@@ -162,10 +185,36 @@ function pytanie() {
       const n = czesc.nagrody.find(x => x.prog === punkty);
       info.replaceChildren(n ? karta(n) : "Brawo!");
     } else info.textContent = `Tym razem nie, ${imie()}, ale lecimy dalej!`;
+    zapisz({ nr: nr + 1 });
     const dalej = przycisk("Dalej", () => { nr++; nr < RAZEM ? pytanie() : ratunek(); });
     t.append(dalej); dalej.scrollIntoView({ block: "nearest" });
-  }, "odp"));
-  t.append(...guziki, info);
+  };
+  if (p.gra) {
+    const pole = el("div", "pole");
+    const graj = () => { info.textContent = ""; pole.replaceChildren(); GRY[p.gra](p, pole, koniec); pole.scrollIntoView({ block: "nearest" }); };
+    const koniec = wygrana => {
+      if (wygrana || ++proby >= 2) return rozstrzygnij(wygrana);
+      zapisz({ proby });
+      info.replaceChildren(el("p", "", `Prawie, ${imie()}! Masz jeszcze jedną próbę.`), przycisk("Jeszcze raz", graj));
+      info.scrollIntoView({ block: "nearest" });
+    };
+    pole.append(el("p", "", p.opis), przycisk(proby ? "Gram ostatnią próbę" : "Gram!", graj));
+    t.append(pole, info);
+  } else {
+    const podpowiedz = () => info.textContent = `Jeszcze jedna szansa, ${imie()}! ${p.podpowiedz}`;
+    const guziki = p.odpowiedzi.map((o, i) => przycisk(o, () => {
+      const dobrze = i === p.poprawna;
+      guziki[i].classList.add(dobrze ? "dobra" : "zla");
+      guziki[i].disabled = true;
+      if (!dobrze && ++proby < 2) { zle.push(i); zapisz({ proby, zle }); podpowiedz(); return; }
+      guziki.forEach(g => g.disabled = true);
+      guziki[p.poprawna].classList.add("dobra");
+      rozstrzygnij(dobrze);
+    }, "odp"));
+    zle.forEach(i => { guziki[i].classList.add("zla"); guziki[i].disabled = true; });
+    if (zle.length) podpowiedz();
+    t.append(...guziki, info);
+  }
   pokaz(t);
 }
 function opisNagrody(n) { return el("div", "", "", el("b", "", n.nazwa), el("small", "", n.opis)); }
@@ -242,7 +291,9 @@ function kupony() {
   pokaz(el("div", "tresc", "", el("h1", "", "Twoje kupony"), el("p", "", "Dotknij kuponu, gdy go wykorzystasz."), lista,
     przycisk("Wróć do podróży", start)));
 }
-start();
+// Po odświeżeniu wracamy prosto do zaczętej części.
+const zaczeta = DANE.czesci.find(c => otwarta(c) && c.id in (pamiec("w-toku") || {}) && !(c.id in punktyCzesci()));
+zaczeta ? otworz(zaczeta) : start();
 </script>
 </body>
 </html>
